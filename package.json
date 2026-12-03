@@ -8,7 +8,7 @@
     "dev:api": "node dev-server.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/promotion.test.mjs",
+    "test": "node --test tests/promotion.test.mjs tests/scoring.test.mjs",
     "promo:generate": "node scripts/promotion/generate.mjs",
     "promo:short": "node scripts/promotion/animated/make-video.mjs",
     "promo:validate": "node scripts/promotion/validate-content.mjs",
