@@ -1,6 +1,6 @@
 {
   "name": "losingqueue",
-  "version": "2.1.5",
+  "version": "2.1.6",
   "type": "module",
   "private": true,
   "scripts": {
