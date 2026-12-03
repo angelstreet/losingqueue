@@ -333,8 +333,12 @@ test('head-to-head rank gap ignores apex divisions and counts divisions below Ma
   assert.match(fullTier.oneLiner, /net across lanes/);
 });
 
+// Draft bands are ±5. One solo-lane counter is 0.5 * 8 = -4 (EVEN); jungle is 0.5 * 4 = -2.
+const draftBand = net => net <= -5 ? 'BAD' : net >= 5 ? 'GOOD' : 'EVEN';
+
 test('draft thresholds and role-weighted counters stay out of the matchmaking verdict', () => {
   // Aatrox is countered by Vayne; Akali by Lissandra. One-way, solo lanes pay 8, jungle pays 4.
+  // Each of these lobbies has one real champion per team, so a role-pair snapshot cannot apply.
   const countered = (pos, champ, opp) => lobby(rows => {
     at(rows, 100, pos).champ = champ;
     at(rows, 200, pos).champ = opp;
@@ -346,8 +350,13 @@ test('draft thresholds and role-weighted counters stay out of the matchmaking ve
   assert.equal(top.draft.net, -4);
   assert.match(top.draft.tooltip, /Aatrox countered by Vayne −8/);
   assert.equal(jungle.draft.net, -2);
+  assert.equal(jungle.draft.verdict, 'EVEN');
   assert.equal(jungle.draft.net > top.draft.net, true);
 
+  // Two solo counters. The same-team champions can also be a published role pair, and that
+  // synergy is added on top of the -8 counter total (patch 16.23.1: Aatrox+Akali delta about
+  // -0.17, so the net rounds to -8.3). The counter lines stay −8; the net is allowed to move
+  // with the snapshot. Matchmaking still ignores both.
   const both = lobby(rows => {
     at(rows, 100, 'TOP').champ = 'Aatrox';
     at(rows, 200, 'TOP').champ = 'Vayne';
@@ -358,12 +367,14 @@ test('draft thresholds and role-weighted counters stay out of the matchmaking ve
   const red = fairness(both, [], 200);
   assert.equal(blue.verdict, 'FAIR');
   assert.equal(red.verdict, 'FAIR');
-  assert.equal(blue.draft.net, -8);
-  assert.equal(blue.draft.verdict, 'BAD');
-  assert.equal(red.draft.net, 8);
-  assert.equal(red.draft.verdict, 'GOOD');
+  assert.match(blue.draft.tooltip, /Aatrox countered by Vayne −8/);
   assert.match(blue.draft.tooltip, /Akali countered by Lissandra −8/);
-  assert.equal(blue.winProb.blue < 50, true);
+  assert.equal(blue.draft.verdict, draftBand(blue.draft.net));
+  assert.equal(red.draft.net, +(-blue.draft.net).toFixed(1));
+  assert.equal(red.draft.verdict, draftBand(red.draft.net));
+  assert.equal(blue.winProb.blue < 50, blue.draft.net < 0);
+  assert.equal(blue.winProb.blue > 50, blue.draft.net > 0);
+  assert.equal(blue.winProb.blue === 50, blue.draft.net === 0);
   assert.equal(red.winProb.blue, blue.winProb.blue);
 });
 
@@ -407,13 +418,15 @@ test('missing synergy data adds nothing, and a known pair feeds only the draft',
   const f = fairness(rows, [], 100);
   const clamp = (n, cap) => Math.max(-cap, Math.min(cap, n));
   const expected = 0.5 * (clamp(best.delta, 4) + clamp(best.delta, 4)) + clamp(best.delta, 5);
-  assert.equal(f.draft.net, +expected.toFixed(1));
+  const rounded = +expected.toFixed(1);
+  assert.equal(f.draft.net, rounded);
+  assert.equal(f.draft.verdict, draftBand(rounded));
   assert.equal(f.verdict, 'FAIR');
   assert.equal(f.botSynergy.red, null);
   assert.equal(f.botSynergy.blue.champA, best.adc);
   assert.equal(f.botSynergy.blue.wr, best.wr);
   assert.equal(f.teamSynergy.blue.length, 1);
-  assert.equal(f.draft.net === 0, false);
+  assert.equal(f.winProb.blue === 50, rounded === 0);
 });
 
 test('a team with no GA has no invented 50/50', () => {
