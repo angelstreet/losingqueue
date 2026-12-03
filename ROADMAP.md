@@ -1,34 +1,35 @@
 # Roadmap
 
-What's planned, and why. Each item follows the project's existing pattern: static per-patch
-snapshot files (`lib/*.mjs`, community-editable, regenerated with `node scripts/refresh-snapshots.mjs`)
-feeding a live analysis that only ever calls the Riot API at request time — never a third-party
-site.
+What has shipped, and what has not. Shipped snapshot features follow the project's existing
+pattern: static per-patch files (`lib/*.mjs`, community-editable, regenerated with
+`node scripts/refresh-snapshots.mjs`) feeding a live analysis that only ever calls the Riot API
+at request time — never a third-party site.
 
-## Planned
+## Shipped
 
-### 1. Performance score, independent of fairness
-Every player already gets an in-game performance rating (KDA, kill participation, damage
-share, objective share, CS, vision — the formula behind MVP/ACE and the #1–#10 lobby
-ranking). Surface it as a plain 0–10 "Performance score" next to each player, shown
-regardless of the FAIR/NOT FAIR/FAVORED verdict — "the lobby was rigged, but you played a
-7.8/10" should be visible at a glance. No new data source: this is entirely derived from
-data already fetched per analysis.
+### Performance score, independent of fairness
+Finished games show a /10 performance score next to each player, from the same in-game rating
+that already drives MVP/ACE and the #1–#10 lobby ranking (KDA, kill participation, damage share,
+objective share, damage taken, CS, vision). It is normalized inside that lobby, shown regardless
+of the FAIR / NOT FAIR / FAVORED verdict, and never feeds fairness, draft, or win probability.
+Click the chip for the numbers behind the score. A live lobby has no final box score, so it
+shows none.
 
-### 2. Meta and pro build reference per matchup
-- Recommended runes/items/skill order per champion+role, from a per-patch snapshot (same
-  technique as `lib/champstats.mjs`) sourced from deeplol.gg's public build endpoint —
-  win-rate-validated, with real sample sizes, refreshed per patch.
-- A secondary "pro example" callout when a real pro-associated game exists for this exact
-  matchup (opponent champion + build + result), sourced from lolvvv.com the same way.
-  Sample sizes are thin for rarely-played champions — shown as an example, not a norm.
+### Meta and pro build reference per matchup
+- Recommended keystone, core items, boots, and skill order per champion and role, from a
+  per-patch snapshot (`lib/builds.mjs`) sourced from deeplol.gg — win rate and sample size
+  included. A `build` chip on the matchup row expands it.
+- A "pro example" line on that same panel when a tracked pro game exists for this champion
+  against the enemy laner actually in the game (`lib/proExamples.mjs`, lolvvv.com). Thin samples
+  stay an example, not a norm; a missing matchup shows nothing.
 
-### 3. Full-team draft synergy
-`lib/duosynergy.mjs` currently covers only ADC+Support. op.gg publishes the same kind of
-synergy data for every role. Extend the snapshot to all role pairs, and sum every
-same-team pair (10 per game) into one team-level draft-synergy number feeding the
-existing `DRAFT` verdict (`GOOD` / `BAD` / `EVEN`) — never the matchmaking-fairness verdict,
-which stays about what Riot handed you, not what the team picked.
+### Full-team draft synergy
+`lib/duosynergy.mjs` stores all 10 role pairs (`ROLE_PAIRS`: every role with every later role,
+from TOP+JUNGLE through BOTTOM+UTILITY). `PAIRS` is only an alias of the original bot-lane map.
+Each same-team pair that has data feeds the `DRAFT` verdict (`GOOD` / `BAD` / `EVEN`) and a
+per-lane synergy chip. That number never enters the matchmaking-fairness verdict, which stays
+about what Riot handed you. Coverage is a top-10-per-champion list, not every possible pair; a
+missing pair means no chip and no scoring adjustment.
 
 ## Under consideration (not started)
 

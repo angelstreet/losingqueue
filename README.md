@@ -11,18 +11,20 @@ Enter a Riot ID, pick a game (or your **current live game**), and get a fairness
 </p>
 
 ![A matchup card showing a NOT FAIR-verdict game: five lane rows with champion icons, GA scores and chips (autofill, OTP, smurf, duo, countered), a Favored column, and a team-footer win-probability bar](public/screenshot.png)
-*A real analyzed game — matchmaking-side verdict (lane GA + duo synergy) split from the draft-side read (counter picks), win probability bar, and per-player chips for autofill/OTP/smurf/duo/streaks.*
+*A real analyzed game — matchmaking-side verdict (lane GA + queued duos) split from the draft-side read (counter picks and role-pair synergy), win probability bar, and per-player chips for autofill/OTP/smurf/duo/streaks.*
 
 ## Features
 
 - 🎯 **Ranked Solo/Duo only** (queue 420) — ARAM and flex never pollute the data
 - ⏪ **Pre-game form** for every player: W-L of their 5 ranked games *before* the analyzed match — current form lies, pre-game form doesn't
 - ⚖️ **Symmetric lane-by-lane matchup table**: champion · player · GA per side, `EVEN` / `BLUE +n` / `RED +n` verdicts with role icons, favored-side tinting, and a TEAM footer with the overall call
-- 🎲 **Matchmaking vs. draft, split apart**: the `FAIR / NOT FAIR / FAVORED` verdict is the lobby the matchmaker handed you (lane strength, autofill, duo synergy); a separate `DRAFT` line calls out counter-picks and bot-lane synergy that are on you, not the queue
-- 📊 **Win probability bar**: a poker-style blue/red % split on the same GA gap the verdict itself uses — never disagrees with the rest of the page
-- 🤝 **Duo detection**: proven by *shared pre-game match IDs* (not guessed from names), with joint W-L record and a separate bot-lane (ADC+SUPPORT) synergy read from a static per-patch snapshot
+- 🎲 **Matchmaking vs. draft, split apart**: the `FAIR / NOT FAIR / FAVORED` verdict is the lobby the matchmaker handed you (lane strength, autofill, queued duos); a separate `DRAFT` line (`GOOD` / `BAD` / `EVEN`) calls out counter-picks and role-pair synergy across the whole team — on the players, not the queue
+- 📊 **Win probability bar**: a poker-style blue/red % split. It predicts the outcome from the matchmaking gap and the draft read together, so it can lean a different way than the fairness verdict
+- 🤝 **Duo detection**: proven by *shared pre-game match IDs* (not guessed from names), with joint W-L record. Role-pair synergy on the `DRAFT` line is a champion snapshot, not proof two players queued together
 - 🏷️ **At-a-glance chips** per player: `⚠️ autofill`, `OTP` / `OTP denied`, `🔗 duo`, `SMURF?`, `🔥/❄️` streaks, mastery %, rank·winrate tags, color-coded CS/min
 - 👑 **MVP / ACE + 1st–10th** in-game performance ranking (KDA, kill participation, damage dealt share, **objective damage**, **damage taken** with an over-death guard, CS, vision — support- and tank-friendly)
+- 📈 **Performance score**: a /10 chip on each matchup row and a Perf column in the details table, from the same stats as the ranking above and independent of the fairness verdict. Click the chip for the numbers behind it. Finished games only — a live lobby has no final box score
+- 🧰 **Recommended build**: a `build` chip on the matchup row (keystone, core items, boots, skill order, with win rate and sample size) from a per-patch snapshot. If a tracked pro played that champion into this game's enemy laner, the panel adds their build as an example, not a stat
 - 🚩 **"LOSING QUEUE?" streak badge** when a player's last 3+ analyzed games were *all* stacked against them, win or lose — the matchmaker pattern, not any one result
 - 🔴 **Live game analysis** (spectator-v5): analyze your *current* lobby during loading screen — know by minute 2 which lanes are favored and where to play (roles inferred from each player's history)
 - 🌆 **Dynamic background**: the searched player's most-played champion splash, low-opacity behind the whole page
@@ -51,7 +53,7 @@ Turso (free tier, SQLite over HTTP)
 └── bookmarks     starred profiles per signed-in user
 ```
 
-All data comes from the official [Riot Games API](https://developer.riotgames.com) — no scraping.
+Live match data comes from the official [Riot Games API](https://developer.riotgames.com) — no scraping.
 
 ## Notes & limits
 
@@ -59,7 +61,7 @@ All data comes from the official [Riot Games API](https://developer.riotgames.co
 - Spectator data has no assigned roles — live-game positions are inferred from each player's recent history and labeled as such.
 - The GA score and verdicts are **heuristics**: a "NOT OK" lobby can still be won; the point is knowing when the queue — not you — decided the game.
 - Tighten CORS / quotas before heavy public use, and mind [Riot's API policies](https://developer.riotgames.com/policies/general) beyond personal use.
-- Champion-meta and bot-lane-synergy data (`lib/champstats.mjs`, `lib/duosynergy.mjs`) are static op.gg snapshots — refresh them once per patch with `node scripts/refresh-snapshots.mjs`.
+- Champion meta and role-pair synergy (`lib/champstats.mjs`, `lib/duosynergy.mjs`, op.gg), recommended builds (`lib/builds.mjs`, deeplol.gg), and pro examples (`lib/proExamples.mjs`, lolvvv.com) are static per-patch snapshots — refresh them once per patch with `node scripts/refresh-snapshots.mjs`.
 
 ## License
 
