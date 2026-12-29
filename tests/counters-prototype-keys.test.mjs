@@ -2,15 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { counterPenalty, netCounter } from '../lib/counters.mjs';
 
-// Characterization tests for champion names that collide with Object.prototype keys. They record
-// what lib/counters.mjs does TODAY, including the bug, so they are expected to fail once it is
-// fixed: update the "KNOWN BUG" assertions then. Static data only.
-//
-// Cause: COUNTERS is a plain object, so COUNTERS['constructor'] (etc.) returns an inherited,
-// non-nullish value. `?.` does not short-circuit, and that value has no `.includes` method.
+// Regression tests for champion names that collide with Object.prototype keys. COUNTERS is a
+// plain object, so an unguarded lookup would return inherited Object.prototype values for these
+// names instead of treating them as unknown champions. Static data only.
 
 const PROTOTYPE_KEYS = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'];
-const INCLUDES_TYPE_ERROR = { name: 'TypeError', message: /includes is not a function/ };
 
 test('real champions still behave normally', () => {
   assert.equal(counterPenalty('Aatrox', 'Vayne'), 8);
@@ -29,22 +25,18 @@ test('an ordinary unknown champion is neutral (the behaviour prototype keys shou
 });
 
 for (const key of PROTOTYPE_KEYS) {
-  test(`counterPenalty: '${key}' as champ throws`, () => {
-    // KNOWN BUG: should return 0, like any unknown champion, instead of throwing.
-    assert.throws(() => counterPenalty(key, 'Vayne'), INCLUDES_TYPE_ERROR);
+  test(`counterPenalty: '${key}' as champ returns 0`, () => {
+    assert.equal(counterPenalty(key, 'Vayne'), 0);
   });
 
   test(`counterPenalty: '${key}' as opponent returns 0`, () => {
-    // Correct today: the real champion's list simply does not contain the name.
+    // The real champion's list simply does not contain the name.
     assert.equal(counterPenalty('Aatrox', key), 0);
   });
 
-  test(`netCounter: '${key}' throws in either position`, () => {
-    // KNOWN BUG: should return null (unknown champion, neither side countered), not throw.
-    assert.throws(() => netCounter(key, 'Aatrox'), INCLUDES_TYPE_ERROR);
-    // KNOWN BUG: should return null here too; netCounter also looks up the second name's list.
-    assert.throws(() => netCounter('Aatrox', key), INCLUDES_TYPE_ERROR);
-    // KNOWN BUG: should return null when both names are unknown, not throw.
-    assert.throws(() => netCounter(key, key), INCLUDES_TYPE_ERROR);
+  test(`netCounter: '${key}' is neutral in either position`, () => {
+    assert.equal(netCounter(key, 'Aatrox'), null);
+    assert.equal(netCounter('Aatrox', key), null);
+    assert.equal(netCounter(key, key), null);
   });
 }
